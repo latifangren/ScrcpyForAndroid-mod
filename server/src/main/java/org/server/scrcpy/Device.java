@@ -45,19 +45,21 @@ public final class Device {
         } else {
             screenInfo = computeScreenInfo(options.getMaxSize());
         }
-        registerRotationWatcher(new IRotationWatcher.Stub() {
-            @Override
-            public void onRotationChanged(int rotation) throws RemoteException {
-                synchronized (Device.this) {
-                    screenInfo = screenInfo.withRotation(rotation);
+        if (!newDisplay && displayId == DISPLAY_ID_DEFAULT) {
+            registerRotationWatcher(new IRotationWatcher.Stub() {
+                @Override
+                public void onRotationChanged(int rotation) throws RemoteException {
+                    synchronized (Device.this) {
+                        screenInfo = screenInfo.withRotation(rotation);
 
-                    // notify
-                    if (rotationListener != null) {
-                        rotationListener.onRotationChanged(rotation);
+                        // notify
+                        if (rotationListener != null) {
+                            rotationListener.onRotationChanged(rotation);
+                        }
                     }
                 }
-            }
-        });
+            });
+        }
     }
 
     public static String getDeviceName() {

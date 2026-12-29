@@ -32,7 +32,8 @@ public final class InputManager {
             method.invoke(event, displayId);
             return true;
         } catch (NoSuchMethodException e) {
-            return true;
+            Ln.w("InputEvent.setDisplayId not available on this Android version");
+            return false;
         } catch (Exception e) {
             Ln.e("Could not set displayId on input event", e);
             return false;

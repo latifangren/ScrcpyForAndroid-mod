@@ -440,13 +440,15 @@ public class ScreenEncoder implements Device.RotationListener {
                         outputBuffer.get(b);
 
                         MediaPacket.Type type = MediaPacket.Type.VIDEO;
-                        VideoPacket.Flag flag = VideoPacket.Flag.CONFIG;
+                        VideoPacket.Flag flag;
 
                         if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) == MediaCodec.BUFFER_FLAG_END_OF_STREAM) {
                             flag = VideoPacket.Flag.END;
+                        } else if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == MediaCodec.BUFFER_FLAG_CODEC_CONFIG) {
+                            flag = VideoPacket.Flag.CONFIG;
                         } else if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) == MediaCodec.BUFFER_FLAG_KEY_FRAME) {
                             flag = VideoPacket.Flag.KEY_FRAME;
-                        } else if (bufferInfo.flags == 0) {
+                        } else {
                             flag = VideoPacket.Flag.FRAME;
                         }
                         VideoPacket packet = new VideoPacket(type, flag, bufferInfo.presentationTimeUs, b);

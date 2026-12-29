@@ -14,6 +14,8 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 
@@ -32,38 +34,51 @@ public final class DroidConnection implements Closeable {
     }
 
 
-    private static Socket listenAndAccept() throws IOException {
-        ServerSocket serverSocket = new ServerSocket(7007);
-        Socket sock = null;
+    private static Socket listenAndAccept(InetAddress bindAddr) throws IOException {
+        ServerSocket serverSocket = new ServerSocket();
         try {
-            sock = serverSocket.accept();
+            serverSocket.setReuseAddress(true);
+            serverSocket.bind(new InetSocketAddress(bindAddr, 7007), 1);
+            return serverSocket.accept();
         } finally {
             serverSocket.close();
         }
-        return sock;
     }
 
     public static DroidConnection open(String ip) throws IOException {
-
-        socket = listenAndAccept();
-        DroidConnection connection = null;
-//        if (socket.getInetAddress().toString().equals(ip)) {
-//            connection = new DroidConnection(socket);
-//        }
-        if (!socket.getInetAddress().toString().equals(ip)) {
-            Ln.w("socket connect address != " + ip);
+        String host = (ip == null || ip.isEmpty()) ? "127.0.0.1" : ip;
+        InetAddress bindAddr = InetAddress.getByName(host);
+        Socket accepted = listenAndAccept(bindAddr);
+        InetAddress remoteAddr = accepted.getInetAddress();
+        boolean allowed = remoteAddr != null && (
+                remoteAddr.getHostAddress().equals(bindAddr.getHostAddress())
+                        || (bindAddr.isLoopbackAddress() && remoteAddr.isLoopbackAddress())
+        );
+        if (!allowed) {
+            String remoteHost = remoteAddr != null ? remoteAddr.getHostAddress() : "null";
+            Ln.w("Rejected socket connect from " + remoteHost + " (expected " + bindAddr.getHostAddress() + ")");
+            try {
+                accepted.close();
+            } catch (IOException ignored) {
+            }
+            throw new IOException("Unauthorized peer address: " + remoteHost);
         }
-        // 判断 socket 有一个正确的地址
-        if (!socket.getInetAddress().toString().isEmpty()) {
-            connection = new DroidConnection(socket);
-        }
-        return connection;
+        socket = accepted;
+        return new DroidConnection(socket);
     }
 
     public void close() throws IOException {
-        socket.shutdownInput();
-        socket.shutdownOutput();
-        socket.close();
+        if (socket != null) {
+            try {
+                socket.shutdownInput();
+            } catch (IOException ignored) {
+            }
+            try {
+                socket.shutdownOutput();
+            } catch (IOException ignored) {
+            }
+            socket.close();
+        }
     }
 
     public OutputStream getOutputStream() {

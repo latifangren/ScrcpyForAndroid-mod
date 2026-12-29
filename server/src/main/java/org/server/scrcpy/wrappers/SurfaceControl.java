@@ -5,6 +5,7 @@ import android.graphics.Rect;
 import android.os.IBinder;
 import android.view.Surface;
 
+import org.server.scrcpy.Ln;
 
 @SuppressLint("PrivateApi")
 public final class SurfaceControl {
@@ -96,6 +97,7 @@ public final class SurfaceControl {
             }
             return any;
         } catch (Exception e) {
+            Ln.e("setPhysicalDisplayPowerMode failed", e);
             return false;
         }
     }
