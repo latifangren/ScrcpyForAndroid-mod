@@ -101,7 +101,10 @@ public class EventController {
             }
         } else {
             int action = buffer[0];
-            if (action == MotionEvent.ACTION_UP && (!device.isScreenOn() || proximity)) {
+            // On an own-content display the physical screen is off by design
+            // (folded foldable); swallowing ACTION_UP for the double-tap-to-
+            // wake logic would leave every tap incomplete there.
+            if (action == MotionEvent.ACTION_UP && !device.isNewDisplay() && (!device.isScreenOn() || proximity)) {
                 if (hit) {
                     if (now - then < 250) {
                         then = 0;
