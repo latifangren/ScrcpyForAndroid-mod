@@ -68,6 +68,38 @@ public final class SurfaceControl {
         return (IBinder) CLASS.getMethod("createDisplay", String.class, boolean.class).invoke(null, name, secure);
     }
 
+    // POWER_MODE_OFF = 0, POWER_MODE_NORMAL = 2 (SurfaceControl constants).
+    // Turns every built-in physical display off/on while mirroring keeps
+    // running, the same mechanism upstream scrcpy uses for --turn-screen-off.
+    public static boolean setPhysicalDisplayPowerMode(int mode) {
+        try {
+            java.lang.reflect.Method setPower = CLASS.getMethod("setDisplayPowerMode", IBinder.class, int.class);
+            boolean any = false;
+            try {
+                // Android 12+: physical display ids + tokens
+                long[] ids = (long[]) CLASS.getMethod("getPhysicalDisplayIds").invoke(null);
+                java.lang.reflect.Method getToken = CLASS.getMethod("getPhysicalDisplayToken", long.class);
+                for (long id : ids) {
+                    IBinder token = (IBinder) getToken.invoke(null, id);
+                    if (token != null) {
+                        setPower.invoke(null, token, mode);
+                        any = true;
+                    }
+                }
+            } catch (NoSuchMethodException e) {
+                // Older Android: built-in display token
+                IBinder token = (IBinder) CLASS.getMethod("getBuiltInDisplay", int.class).invoke(null, 0);
+                if (token != null) {
+                    setPower.invoke(null, token, mode);
+                    any = true;
+                }
+            }
+            return any;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static void destroyDisplay(IBinder displayToken) {
         try {
             CLASS.getMethod("destroyDisplay", IBinder.class).invoke(null, displayToken);

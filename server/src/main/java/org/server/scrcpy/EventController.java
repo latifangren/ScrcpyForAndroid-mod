@@ -18,6 +18,7 @@ import org.server.scrcpy.model.CommandPacket;
 import org.server.scrcpy.model.ControlPacket;
 import org.server.scrcpy.model.MediaPacket;
 import org.server.scrcpy.wrappers.InputManager;
+import org.server.scrcpy.wrappers.SurfaceControl;
 import org.server.scrcpy.control.PointersState;
 import org.server.scrcpy.control.Pointer;
 import org.server.scrcpy.device.Point;
@@ -89,6 +90,16 @@ public class EventController {
 
     private void injectControlEvenv(byte[] buf) {
         int[] buffer = controlByteToIntArray(buf);
+
+        // Custom command 99: physical display power (buffer[1] = mode,
+        // 0 = off, 2 = normal). Sent by the BFR backend for the
+        // turn-screen-off option and the dock power button; without this
+        // handler the packet fell into the touch path and was ignored.
+        if (buffer.length >= 2 && buffer[0] == 99) {
+            boolean ok = SurfaceControl.setPhysicalDisplayPowerMode(buffer[1]);
+            Ln.i("setPhysicalDisplayPowerMode mode=" + buffer[1] + " ok=" + ok);
+            return;
+        }
 
         long now = SystemClock.uptimeMillis();
         if (buffer.length == 1 || (buffer.length < 5 && buffer.length >= 4 && buffer[2] == 0 && buffer[3] == 0)) {
