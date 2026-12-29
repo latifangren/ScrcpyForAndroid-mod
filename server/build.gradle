@@ -71,3 +71,9 @@ android {
 dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
+
+// The server is pure Java run via app_process; AGP still bundles the Kotlin
+// stdlib into the APK, bloating scrcpy-server.jar from ~90 KB to ~675 KB.
+configurations.configureEach {
+    exclude group: 'org.jetbrains.kotlin'
+}
