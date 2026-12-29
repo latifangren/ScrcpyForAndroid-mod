@@ -34,6 +34,27 @@ public class ScreenCapture {
             virtualDisplay = null;
         }
 
+        if (device.isNewDisplay()) {
+            try {
+                // Own-content virtual display (upstream --new-display):
+                // PUBLIC | PRESENTATION | OWN_CONTENT_ONLY, plus
+                // SHOULD_SHOW_SYSTEM_DECORATIONS (512) and TRUSTED (1024)
+                // so system UI and input work on it.
+                int flags = 0x00000001 | 0x00000002 | 0x00000008 | 0x00000200 | 0x00000400;
+                virtualDisplay = ServiceManager.getDisplayManager().createNewVirtualDisplay(
+                        "scrcpy", deviceRect.width(), deviceRect.height(), device.getDensityDpi(), surface, flags);
+                int newId = virtualDisplay.getDisplay().getDisplayId();
+                device.setDisplayId(newId);
+                Ln.i("Display: own-content VirtualDisplay id=" + newId + " "
+                        + deviceRect.width() + "x" + deviceRect.height() + " dpi=" + device.getDensityDpi());
+                launchHome(newId);
+                return;
+            } catch (Exception e) {
+                Ln.e("Own-content VirtualDisplay failed", e);
+                throw new AssertionError("Could not create new display");
+            }
+        }
+
         // Come scrcpy ufficiale: su Android 14+ createDisplay non esiste più.
         // Prima l'API nascosta DisplayManager.createVirtualDisplay(displayId),
         // poi SurfaceControl, infine AUTO_MIRROR.
@@ -63,6 +84,20 @@ public class ScreenCapture {
                     throw new AssertionError("Could not create display");
                 }
             }
+        }
+    }
+
+    private static void launchHome(int displayId) {
+        try {
+            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_MAIN);
+            intent.addCategory(android.content.Intent.CATEGORY_HOME);
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            android.os.Bundle options = android.app.ActivityOptions.makeBasic()
+                    .setLaunchDisplayId(displayId).toBundle();
+            int result = ServiceManager.getActivityManager().startActivity(intent, options);
+            Ln.i("Launched HOME on display " + displayId + " result=" + result);
+        } catch (Exception e) {
+            Ln.e("Could not launch HOME on new display", e);
         }
     }
 

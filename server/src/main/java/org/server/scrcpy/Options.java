@@ -15,6 +15,9 @@ public class Options {
     private String videoEncoder = DEFAULT_ENCODER;
     private int frameRate = 60;
     private int displayId = 0;
+    private int newDisplayWidth = 0;
+    private int newDisplayHeight = 0;
+    private int newDisplayDpi = 0;
 
     public String getIp() {
         return ip;
@@ -92,6 +95,28 @@ public class Options {
         this.displayId = displayId >= 0 ? displayId : 0;
     }
 
+    public boolean isNewDisplay() {
+        return newDisplayWidth > 0 && newDisplayHeight > 0;
+    }
+
+    public int getNewDisplayWidth() {
+        return newDisplayWidth;
+    }
+
+    public int getNewDisplayHeight() {
+        return newDisplayHeight;
+    }
+
+    public int getNewDisplayDpi() {
+        return newDisplayDpi;
+    }
+
+    public void setNewDisplay(int width, int height, int dpi) {
+        this.newDisplayWidth = width;
+        this.newDisplayHeight = height;
+        this.newDisplayDpi = dpi;
+    }
+
     public String getVideoMimeType() {
         return mimeForCodec(videoCodec);
     }
@@ -138,10 +163,24 @@ public class Options {
             // Accept both a plain id ("1") and the upstream-style flag
             // ("--display-id=1") so existing launchers keep working.
             String value = args[8].trim();
-            if (value.startsWith("--display-id=")) {
-                value = value.substring("--display-id=".length());
+            if (value.startsWith("--new-display=")) {
+                // --new-display=WIDTHxHEIGHT[/DPI]: own-content virtual display
+                String spec = value.substring("--new-display=".length());
+                int dpi = 0;
+                int slash = spec.indexOf('/');
+                if (slash >= 0) {
+                    dpi = Integer.parseInt(spec.substring(slash + 1));
+                    spec = spec.substring(0, slash);
+                }
+                int x = spec.indexOf('x');
+                options.setNewDisplay(Integer.parseInt(spec.substring(0, x)),
+                        Integer.parseInt(spec.substring(x + 1)), dpi);
+            } else {
+                if (value.startsWith("--display-id=")) {
+                    value = value.substring("--display-id=".length());
+                }
+                options.setDisplayId(Integer.parseInt(value));
             }
-            options.setDisplayId(Integer.parseInt(value));
         }
         return options;
     }

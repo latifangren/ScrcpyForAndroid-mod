@@ -18,10 +18,24 @@ public final class Device {
     private int displayId = DISPLAY_ID_DEFAULT;
     private int layerStack;
     private int densityDpi = 160;
+    private final boolean newDisplay;
 
     public Device(Options options) {
         displayId = options.getDisplayId();
-        screenInfo = computeScreenInfo(options.getMaxSize());
+        newDisplay = options.isNewDisplay();
+        if (newDisplay) {
+            // Own-content virtual display: geometry comes from the request,
+            // the real displayId only exists after ScreenCapture creates it.
+            displayId = -1;
+            densityDpi = options.getNewDisplayDpi() > 0 ? options.getNewDisplayDpi() : 420;
+            Size deviceSize = new Size(options.getNewDisplayWidth(), options.getNewDisplayHeight());
+            Size videoSize = deviceSize.scaleTo(options.getMaxSize());
+            Ln.i("New display requested device=" + deviceSize.getWidth() + "x" + deviceSize.getHeight()
+                    + " video=" + videoSize.getWidth() + "x" + videoSize.getHeight() + " dpi=" + densityDpi);
+            screenInfo = new ScreenInfo(deviceSize, videoSize, false);
+        } else {
+            screenInfo = computeScreenInfo(options.getMaxSize());
+        }
         registerRotationWatcher(new IRotationWatcher.Stub() {
             @Override
             public void onRotationChanged(int rotation) throws RemoteException {
@@ -43,6 +57,14 @@ public final class Device {
 
     public int getDisplayId() {
         return displayId;
+    }
+
+    public boolean isNewDisplay() {
+        return newDisplay;
+    }
+
+    public void setDisplayId(int displayId) {
+        this.displayId = displayId;
     }
 
     public int getLayerStack() {
