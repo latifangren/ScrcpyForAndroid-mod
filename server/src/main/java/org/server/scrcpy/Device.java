@@ -20,6 +20,7 @@ public final class Device {
     private int densityDpi = 160;
 
     public Device(Options options) {
+        displayId = options.getDisplayId();
         screenInfo = computeScreenInfo(options.getMaxSize());
         registerRotationWatcher(new IRotationWatcher.Stub() {
             @Override
@@ -65,7 +66,7 @@ public final class Device {
         // - round this value to the nearest multiple of 8 (H.264 only accepts multiples of 8)
         DisplayInfo displayInfo;
         try {
-            displayInfo = ServiceManager.getDisplayManager().getDisplayInfo(DISPLAY_ID_DEFAULT);
+            displayInfo = ServiceManager.getDisplayManager().getDisplayInfo(displayId);
         } catch (Exception e) {
             displayInfo = ServiceManager.getDisplayManager().getDisplayInfo();
         }

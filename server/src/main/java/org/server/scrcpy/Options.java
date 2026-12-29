@@ -14,6 +14,7 @@ public class Options {
     private String videoCodec = CODEC_H264;
     private String videoEncoder = DEFAULT_ENCODER;
     private int frameRate = 60;
+    private int displayId = 0;
 
     public String getIp() {
         return ip;
@@ -83,6 +84,14 @@ public class Options {
         this.frameRate = frameRate > 0 ? frameRate : 60;
     }
 
+    public int getDisplayId() {
+        return displayId;
+    }
+
+    public void setDisplayId(int displayId) {
+        this.displayId = displayId >= 0 ? displayId : 0;
+    }
+
     public String getVideoMimeType() {
         return mimeForCodec(videoCodec);
     }
@@ -125,6 +134,15 @@ public class Options {
         if (args.length > 7) {
             options.setFrameRate(Integer.parseInt(args[7]));
         }
+        if (args.length > 8) {
+            // Accept both a plain id ("1") and the upstream-style flag
+            // ("--display-id=1") so existing launchers keep working.
+            String value = args[8].trim();
+            if (value.startsWith("--display-id=")) {
+                value = value.substring("--display-id=".length());
+            }
+            options.setDisplayId(Integer.parseInt(value));
+        }
         return options;
     }
 
@@ -137,7 +155,8 @@ public class Options {
                 String.valueOf(enableAudioForward),
                 videoCodec,
                 hasCustomEncoder() ? videoEncoder : DEFAULT_ENCODER,
-                Integer.toString(frameRate)
+                Integer.toString(frameRate),
+                Integer.toString(displayId)
         };
     }
 }
