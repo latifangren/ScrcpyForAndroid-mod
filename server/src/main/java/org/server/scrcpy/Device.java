@@ -28,8 +28,17 @@ public final class Device {
             // the real displayId only exists after ScreenCapture creates it.
             displayId = -1;
             densityDpi = options.getNewDisplayDpi() > 0 ? options.getNewDisplayDpi() : 420;
-            Size deviceSize = new Size(options.getNewDisplayWidth(), options.getNewDisplayHeight());
-            Size videoSize = deviceSize.scaleTo(options.getMaxSize());
+            Size requested = new Size(options.getNewDisplayWidth(), options.getNewDisplayHeight());
+            Size videoSize = requested.scaleTo(options.getMaxSize());
+            // Create the virtual display at the encoded size, not the
+            // requested size: SurfaceFlinger scaling a 1080x2640 display
+            // into a 520x1280 encoder surface crops the content and shifts
+            // touch targets at every non-native resolution limit. Density
+            // scales with it so the layout (dp) stays identical.
+            Size deviceSize = videoSize;
+            if (videoSize.getWidth() != requested.getWidth()) {
+                densityDpi = Math.max(72, densityDpi * videoSize.getWidth() / requested.getWidth());
+            }
             Ln.i("New display requested device=" + deviceSize.getWidth() + "x" + deviceSize.getHeight()
                     + " video=" + videoSize.getWidth() + "x" + videoSize.getHeight() + " dpi=" + densityDpi);
             screenInfo = new ScreenInfo(deviceSize, videoSize, false);
