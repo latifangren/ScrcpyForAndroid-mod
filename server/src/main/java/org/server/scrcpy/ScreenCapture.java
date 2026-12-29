@@ -38,9 +38,11 @@ public class ScreenCapture {
             try {
                 // Own-content virtual display (upstream --new-display):
                 // PUBLIC | PRESENTATION | OWN_CONTENT_ONLY, plus
-                // SHOULD_SHOW_SYSTEM_DECORATIONS (512) and TRUSTED (1024)
-                // so system UI and input work on it.
-                int flags = 0x00000001 | 0x00000002 | 0x00000008 | 0x00000200 | 0x00000400;
+                // SUPPORTS_TOUCH (64), SHOULD_SHOW_SYSTEM_DECORATIONS (512)
+                // and TRUSTED (1024). Without SUPPORTS_TOUCH the display
+                // renders but injected touches are ignored (verified on a
+                // folded Z Flip3: DOWN events logged, launcher unresponsive).
+                int flags = 0x00000001 | 0x00000002 | 0x00000008 | 0x00000040 | 0x00000200 | 0x00000400;
                 virtualDisplay = ServiceManager.getDisplayManager().createNewVirtualDisplay(
                         "scrcpy", deviceRect.width(), deviceRect.height(), device.getDensityDpi(), surface, flags);
                 int newId = virtualDisplay.getDisplay().getDisplayId();
